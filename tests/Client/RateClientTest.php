@@ -28,7 +28,7 @@ class RateClientTest extends TestCase
             ],
         ];
 
-        $client = $this->createClientWithResponse(json_encode($responseData));
+        $client = $this->createClientWithResponse(json_encode($responseData, JSON_THROW_ON_ERROR));
         $result = $client->getRate('USD', 'EUR', 'main');
 
         self::assertInstanceOf(RateItem::class, $result);
@@ -52,7 +52,7 @@ class RateClientTest extends TestCase
             ],
         ];
 
-        $client = $this->createClientWithResponse(json_encode($responseData));
+        $client = $this->createClientWithResponse(json_encode($responseData, JSON_THROW_ON_ERROR));
         $date = new DateTime('2023-06-15 12:00:00');
         $result = $client->getRate('USD', 'EUR', 'main', $date);
 
@@ -62,14 +62,14 @@ class RateClientTest extends TestCase
 
     public function testGetRateReturnsNullWhenNoData(): void
     {
-        $client = $this->createClientWithResponse(json_encode(['data' => null]));
+        $client = $this->createClientWithResponse(json_encode(['data' => null], JSON_THROW_ON_ERROR));
 
         self::assertNull($client->getRate('USD', 'EUR', 'main'));
     }
 
     public function testGetRateReturnsNullWhenDataKeyMissing(): void
     {
-        $client = $this->createClientWithResponse(json_encode(['status' => 'ok']));
+        $client = $this->createClientWithResponse(json_encode(['status' => 'ok'], JSON_THROW_ON_ERROR));
 
         self::assertNull($client->getRate('USD', 'EUR', 'main'));
     }
@@ -104,7 +104,7 @@ class RateClientTest extends TestCase
                 self::callback(fn(array $ctx) => $ctx['base'] === 'USD'
                     && $ctx['quote'] === 'EUR'
                     && $ctx['channel'] === 'main'
-                    && str_contains($ctx['message'], 'timeout')
+                    && is_string($ctx['message']) && str_contains($ctx['message'], 'timeout')
                 ),
             );
 

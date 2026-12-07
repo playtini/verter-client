@@ -1,0 +1,36 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+# public repository: a pull request from anyone runs this, so a GitHub-hosted runner (never our self-hosted one)
+permissions:
+    contents: read
+
+jobs:
+    tests:
+        name: PHP 8.5
+        # dependencies come from Packagist only, no satis.p777.org: nothing needs our network
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.5'
+                  extensions: mbstring
+                  coverage: pcov
+                  # assert() lines run (and count as covered), as in `composer test`
+                  ini-values: zend.assertions=1
+
+            - uses: ramsey/composer-install@v3
+
+            - name: PHPStan
+              run: composer stan
+
+            # Verter's HTTP is mocked (MockHttpClient), no external services needed
+            - name: PHPUnit
+              run: vendor/bin/phpunit --coverage-text
