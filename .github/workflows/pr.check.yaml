@@ -7,7 +7,8 @@ on:
 jobs:
   # Лише перевірка назви PR (тести — у ci.yaml), тож і checkout не потрібен
   pr-title:
-    runs-on: self-hosted
+    # public repository: never our self-hosted runner for pull requests
+    runs-on: ubuntu-latest
     steps:
       - name: Check PR title format
         env:

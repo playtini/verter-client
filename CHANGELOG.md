@@ -16,5 +16,5 @@
 - Optional constructor arguments `httpClient` (any `Symfony\Contracts\HttpClient\HttpClientInterface`: the
   application's scoped or traced client, `MockHttpClient` in tests), `timeout` and `maxDuration`. Without a
   client one is created on first use and reused (1.x created a new one per request).
-- CI on the self-hosted runner (PHP 8.5, phpstan on `src` and `tests`, phpunit with coverage), PR-title check,
+- CI on GitHub-hosted runners (public repository; PHP 8.5, phpstan on `src` and `tests`, phpunit with coverage), PR-title check,
   branch-tasks workflow.

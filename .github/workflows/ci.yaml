@@ -5,11 +5,15 @@ on:
         branches: [main]
     pull_request:
 
+# public repository: a pull request from anyone runs this, so a GitHub-hosted runner (never our self-hosted one)
+permissions:
+    contents: read
+
 jobs:
     tests:
         name: PHP 8.5
-        # same runner as the other bundles: satis.p777.org allows our network only
-        runs-on: self-hosted
+        # dependencies come from Packagist only, no satis.p777.org: nothing needs our network
+        runs-on: ubuntu-latest
 
         steps:
             - uses: actions/checkout@v7
@@ -21,9 +25,6 @@ jobs:
                   coverage: pcov
                   # assert() lines run (and count as covered), as in `composer test`
                   ini-values: zend.assertions=1
-              env:
-                  # install PHP's latest patch release: the self-hosted runner's own PHP can be older than roave/security-advisories allows
-                  update: true
 
             - uses: ramsey/composer-install@v3
 
