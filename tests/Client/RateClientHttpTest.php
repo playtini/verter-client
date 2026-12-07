@@ -95,6 +95,34 @@ class RateClientHttpTest extends TestCase
         self::assertSame('Rate for KZT/XXX not found', $this->logged[0]['context']['errors']);
     }
 
+    /** An injected client may not buffer: the 404 body must still be readable after the HTTP exception read it. */
+    public function testRateNotFoundIsNullWithAnUnbufferedClient(): void
+    {
+        $http = new MockHttpClient(new MockResponse('{"status":"error","errors":"Rate for KZT/XXX not found"}', [
+            'http_code' => 404,
+            'response_headers' => ['content-type' => 'application/json'],
+        ]))->withOptions(['buffer' => false]);
+
+        self::assertNull($this->client($http)->getRate('KZT', 'XXX', 'auto'));
+    }
+
+    /** Reading a 404 body can time out: that is still a logged VerterTransportException, not a bare TimeoutException. */
+    public function testA404WhoseBodyTimesOutIsATransportError(): void
+    {
+        $http = new MockHttpClient(new MockResponse((static function (): \Generator {
+            yield ''; // an empty chunk is a timeout for MockResponse
+        })(), ['http_code' => 404]));
+        $client = new RateClient('https://verter.test', 'key', logger: $this->logger(), httpClient: $http, timeout: 0.01);
+
+        try {
+            $client->getRate('KZT', 'XXX', 'auto');
+            self::fail('VerterTransportException expected');
+        } catch (VerterTransportException $e) {
+            self::assertStringContainsString('404', $e->getMessage());
+            self::assertSame('verterclient.error.client', $this->logged[0]['message']);
+        }
+    }
+
     /** @return iterable<string, array{MockResponse}> */
     public static function dataTransportFailures(): iterable
     {
@@ -125,7 +153,12 @@ class RateClientHttpTest extends TestCase
 
     private function client(MockHttpClient $http): RateClient
     {
-        $logger = new class (function (string $level, string $message, array $context): void {
+        return new RateClient('https://verter.test', 'key', logger: $this->logger(), httpClient: $http);
+    }
+
+    private function logger(): AbstractLogger
+    {
+        return new class (function (string $level, string $message, array $context): void {
             $this->logged[] = ['level' => $level, 'message' => $message, 'context' => $context];
         }) extends AbstractLogger {
             public function __construct(private readonly \Closure $record)
@@ -137,7 +170,5 @@ class RateClientHttpTest extends TestCase
                 ($this->record)(is_string($level) ? $level : 'unknown', (string) $message, $context);
             }
         };
-
-        return new RateClient('https://verter.test', 'key', logger: $logger, httpClient: $http);
     }
 }

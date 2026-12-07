@@ -56,15 +56,20 @@ class RateClient extends BaseClient
      * Verter answers a pair it has no rate for with HTTP 404 and its own error body ({"status":"error",...}):
      * that is the documented null, not a failure. Any other 404 (a wrong base URL, a proxy) stays a failure.
      *
-     * @return string|null Verter's message when $e is that answer
+     * @return string|null Verter's message when $e is that answer; null too when its body cannot be read
      */
     private static function rateNotFound(Throwable $e): ?string
     {
-        if (!$e instanceof HttpExceptionInterface || $e->getResponse()->getStatusCode() !== 404) {
-            return null;
+        try {
+            if (!$e instanceof HttpExceptionInterface || $e->getResponse()->getStatusCode() !== 404) {
+                return null;
+            }
+
+            $body = json_decode($e->getResponse()->getContent(false), true);
+        } catch (Throwable) {
+            return null; // the body could not be read (a timeout): stays the transport error $e
         }
 
-        $body = json_decode($e->getResponse()->getContent(false), true);
         if (!is_array($body) || ($body['status'] ?? null) !== 'error' || !is_string($body['errors'] ?? null)) {
             return null;
         }

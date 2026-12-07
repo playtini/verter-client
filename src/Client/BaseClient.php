@@ -55,6 +55,8 @@ abstract class BaseClient
         $start = microtime(true);
         $response = $this->httpClient()->request($method, $path, [
             'base_uri' => $this->baseUrl,
+            // an injected client may default to buffer=false: an error body would then be gone once the HTTP exception has read it
+            'buffer' => true,
             'verify_peer' => !$this->ignoreSslErrors,
             'verify_host' => !$this->ignoreSslErrors,
             'timeout' => $this->timeout,
