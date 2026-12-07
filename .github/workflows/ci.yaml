@@ -1,0 +1,35 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+jobs:
+    tests:
+        name: PHP 8.5
+        # same runner as the other bundles: satis.p777.org allows our network only
+        runs-on: self-hosted
+
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.5'
+                  extensions: mbstring
+                  coverage: pcov
+                  # assert() lines run (and count as covered), as in `composer test`
+                  ini-values: zend.assertions=1
+              env:
+                  # install PHP's latest patch release: the self-hosted runner's own PHP can be older than roave/security-advisories allows
+                  update: true
+
+            - uses: ramsey/composer-install@v3
+
+            - name: PHPStan
+              run: composer stan
+
+            # Verter's HTTP is mocked (MockHttpClient), no external services needed
+            - name: PHPUnit
+              run: vendor/bin/phpunit --coverage-text
